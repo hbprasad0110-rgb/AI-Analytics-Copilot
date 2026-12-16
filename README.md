@@ -1,635 +1,163 @@
-# AI Analytics Copilot with RAG
+# AI Analytics Copilot
 
-An end-to-end **AI-powered analytics assistant** that allows users to ask questions in natural language, retrieve relevant schema/business context using **RAG**, generate safe SQL using an **LLM**, execute it on **PostgreSQL**, and return **tables, insights, and charts** through a **Streamlit frontend**.
+AI Analytics Copilot is a multi-tenant natural-language analytics workspace. Users ask business questions, the backend retrieves schema and business context, generates safe SQL, validates it with a parser, executes it, and returns data, insights, charts, saved reports, and dashboard cards.
 
-This project demonstrates how to combine:
+## Implemented Modules
 
-- FastAPI backend
-- Streamlit frontend
-- PostgreSQL database
-- RAG (Retrieval Augmented Generation)
-- Local LLM using Ollama
-- ChromaDB vector database
-- Sentence-transformers embeddings
+- SQL validation with `sqlglot`
+- Live PostgreSQL schema discovery with TTL caching
+- Query repair loop after SQL execution failures
+- Supabase JWT auth integration with local development fallback
+- Multi-tenant organizations, users, roles, query history, reports, dashboards, metrics, and audit logs
+- Data source management with encrypted connection config support
+- Saved reports and dashboard cards
+- CSV/Excel upload analytics with DuckDB sessions
+- Semantic metric layer injected into prompt context
+- Sentry, Langfuse, structured query logs, and admin metrics hooks
+- Admin workspace panel for users, usage, query history export, data sources, audit logs, and system health
+- API hardening with connection pooling, rate limiting, tests, Ruff, and CI
+- React workspace with database, upload, and administration views
+- Local Ollama model integration and optional Langfuse tracing
+- Legacy Streamlit workspace with a development-only demo flow
 
----
+## Project Structure
 
-# Features
-
-- Natural Language → SQL query generation
-- RAG-based schema retrieval
-- Safe SQL execution
-- PostgreSQL analytics queries
-- Auto chart visualization
-- Query explanation
-- Streamlit dashboard UI
-- Fully local AI stack
-
----
-
-# Architecture
-
-```
-User Question
-     │
-     ▼
-Streamlit Frontend
-     │
-     ▼
-FastAPI Backend
-     │
-     ├── RAG Retriever (ChromaDB + sentence-transformers)
-     │
-     ├── LLM (Ollama)
-     │
-     └── PostgreSQL Database
-           │
-           ▼
-        Query Results
+```text
+frontend/            React application, with legacy Streamlit in frontend/legacy/
+backend/             FastAPI service, retrieval, and backend tests
+db/                  SQL migrations and migration runner
+docs/                Setup, deployment, and implementation notes
+scripts/             Audit and smoke-test utilities
+docker-compose.yml   Local PostgreSQL and API services
 ```
 
----
+The legacy Streamlit application remains available while its authentication and other workflows are migrated to React. The React app and API still require additional authentication, security, and end-to-end work before production use.
 
-# Project Structure
+## Local Setup
 
-```
-AI-Analytics-Copilot
-│
-├── api/
-│   ├── rag/
-│   │   ├── build_index.py
-│   │   ├── retriever.py
-│   │   └── docs/
-│   │
-│   ├── main.py
-│   ├── db.py
-│   ├── llm_ollama.py
-│   ├── seed.py
-│   ├── requirements.txt
-│   └── .env.example
-│
-├── frontend/
-│   ├── app.py
-│   └── requirements.txt
-│
-├── render.yaml
-└── README.md
-```
+Use Python 3.12.
 
----
-
-# Tech Stack
-
-## Backend
-- FastAPI
-- Uvicorn
-- SQLAlchemy
-- psycopg2
-- pandas
-- python-dotenv
-
-## Frontend
-- Streamlit
-- requests
-- pandas
-
-## RAG
-- ChromaDB
-- sentence-transformers
-
-## LLM
-- Ollama
-
-Example models:
-
-- qwen2.5:1.5b
-- llama3.2
-- phi3
-
-## Database
-- PostgreSQL
-
----
-
-# Prerequisites
-
-Install the following before running the project:
-
-- Python **3.11 recommended**
-- PostgreSQL
-- Ollama
-- Git
-
-Python 3.11 is recommended because some ML libraries may fail on very new versions like Python 3.14.
-
----
-
-# Local Setup
-
-## Step 1 — Clone the repository
-
-```bash
-git clone https://github.com/YOUR_USERNAME/AI-Analytics-Copilot.git
-cd AI-Analytics-Copilot
-```
-
----
-
-# Backend Setup
-
-## Step 2 — Navigate to backend
-
-```bash
-cd api
-```
-
----
-
-## Step 3 — Create virtual environment
-
-### Windows
-
-```bash
-py -3.11 -m venv venv
-venv\Scripts\Activate
-```
-
-### Mac / Linux
-
-```bash
-python3.11 -m venv venv
-source venv/bin/activate
-```
-
----
-
-## Step 4 — Upgrade pip tools
-
-```bash
-python -m pip install --upgrade pip setuptools wheel
-```
-
----
-
-## Step 5 — Install backend dependencies
-
-```bash
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-```
-
----
-
-# Environment Configuration
-
-## Step 6 — Create `.env`
-
-Copy `.env.example` to `.env`
-
-### Windows
-
-```bash
 copy .env.example .env
 ```
 
-### Mac/Linux
+Set environment variables for your local PostgreSQL database and model provider. For the open-source learning setup, use Ollama as described in [docs/OPEN_SOURCE_AI.md](docs/OPEN_SOURCE_AI.md). Loading `backend/.env` is not automatic for every entry point; export variables in your shell or use an environment manager.
 
-```bash
-cp .env.example .env
-```
-
-Example `.env`
-
-```
-DATABASE_URL=postgresql://postgres:yourpassword@localhost:5432/copilot_db
-OLLAMA_BASE_URL=http://localhost:11434
-OLLAMA_MODEL=qwen2.5:1.5b
-CHROMA_DIR=./chroma_db
+```env
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=copilot_db
+DB_USER=postgres
+DB_PASSWORD=your-password
 ENV=development
+ALLOW_DEV_AUTH=true
+LLM_PROVIDER=ollama
+ALLOW_DETERMINISTIC_LLM_FALLBACK=false
+OLLAMA_URL=http://localhost:11434
+OLLAMA_MODEL=llama3.1
+CORS_ORIGINS=http://localhost:5173
 ```
 
-Replace `yourpassword` with your PostgreSQL password.
+Seed demo data:
 
----
-
-# PostgreSQL Setup
-
-## Step 7 — Create database
-
-Create a database named:
-
-```
-copilot_db
-```
-
-Example using psql:
-
-```sql
-CREATE DATABASE copilot_db;
-```
-
-You can also create it using **pgAdmin**.
-
----
-
-## Step 8 — Seed sample data
-
-Run:
-
-```bash
+```powershell
 python seed.py
 ```
 
-This will create tables and insert demo data.
+Run the backend:
 
----
-
-# Ollama Setup
-
-## Step 9 — Install Ollama
-
-Download:
-
-https://ollama.com/download
-
----
-
-## Step 10 — Pull a model
-
-Example:
-
-```bash
-ollama pull qwen2.5:1.5b
+```powershell
+python -m uvicorn main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-If your laptop is low on RAM use:
+Run the React frontend in another terminal:
 
-```bash
-ollama pull llama3.2
-```
-
-or
-
-```bash
-ollama pull phi3
-```
-
----
-
-## Step 11 — Start Ollama
-
-```bash
-ollama serve
-```
-
-Keep this terminal running.
-
----
-
-# Build RAG Index
-
-## Step 12 — Create vector index
-
-Run:
-
-```bash
-python rag/build_index.py
-```
-
-This will create the ChromaDB vector index using documents stored in:
-
-```
-api/rag/docs
-```
-
----
-
-# Run Backend
-
-## Step 13 — Start FastAPI server
-
-```bash
-uvicorn main:app --reload
-```
-
-Backend runs at:
-
-```
-http://127.0.0.1:8000
-```
-
-Swagger docs:
-
-```
-http://127.0.0.1:8000/docs
-```
-
----
-
-# Frontend Setup
-
-Open a **new terminal**
-
----
-
-## Step 14 — Navigate to frontend
-
-```bash
+```powershell
 cd frontend
+npm ci
+npm run dev
 ```
 
----
+Open the URL printed by Vite. Its development server proxies API requests to `127.0.0.1:8000`. Run `npm test` and `npm run build` from `frontend` to verify it.
 
-## Step 15 — Create frontend environment
+To run the legacy Streamlit frontend instead:
 
-### Windows
-
-```bash
-py -3.11 -m venv venv
-venv\Scripts\Activate
-```
-
-### Mac/Linux
-
-```bash
-python3.11 -m venv venv
-source venv/bin/activate
-```
-
----
-
-## Step 16 — Install frontend dependencies
-
-```bash
+```powershell
+cd frontend\legacy
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+streamlit run app.py --server.address 127.0.0.1 --server.port 8501
 ```
 
-If missing:
+## Verification
 
-```bash
-pip install streamlit pandas requests
+Run the offline engineering harness with `python scripts\check.py` after installing backend and frontend dependencies. See [docs/HARNESS.md](docs/HARNESS.md) for the checks, limitations, and optional synthetic-data model evaluation.
+
+```powershell
+python -m pytest backend\tests
+python -m ruff check .
+python -m compileall backend db frontend\legacy
+python scripts\audit_guide_completion.py
+python scripts\functional_smoke.py --api-url http://127.0.0.1:8000 --frontend-url http://127.0.0.1:8501 --token local-dev-token
 ```
 
----
+Deployment smoke test:
 
-# Configure Frontend API
-
-Open:
-
-```
-frontend/app.py
+```powershell
+python scripts\smoke_test_deployment.py --api-url https://your-api.example.com --frontend-url https://your-streamlit.example.com
 ```
 
-Ensure backend URL is:
+Add `--token <jwt>` when testing protected routes in production.
 
-```python
-API_URL = "http://127.0.0.1:8000/ask"
+## Environment Variables
+
+Backend:
+
+- `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`
+- `ENV`, `ALLOW_DEV_AUTH` (local demo only)
+- `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_JWT_SECRET`
+- `LLM_PROVIDER`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODELS`
+- `ALLOW_OLLAMA_FALLBACK`, `ALLOW_DETERMINISTIC_LLM_FALLBACK`, `OLLAMA_URL`, `OLLAMA_MODEL`
+- `CORS_ORIGINS`
+- `CREDENTIAL_ENCRYPTION_KEY`
+- `SENTRY_DSN`
+- `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`
+
+Frontend Streamlit secrets:
+
+```toml
+API_URL = "http://localhost:8000"
+SUPABASE_URL = ""
+SUPABASE_ANON_KEY = ""
+DEMO_EMAIL = "demo@copilot.local"
+DEMO_PASSWORD = "demo-pass"
 ```
 
----
-
-# Run Frontend
-
-## Step 17 — Start Streamlit
-
-```bash
-streamlit run app.py
-```
-
-Open browser:
-
-```
-http://localhost:8501
-```
-
----
-
-# Full Local Run Order
-
-Always run in this order:
-
-### Terminal 1 — Ollama
-
-```
-ollama serve
-```
-
-### Terminal 2 — Backend
-
-```
-cd api
-venv\Scripts\Activate
-uvicorn main:app --reload
-```
-
-### Terminal 3 — Frontend
-
-```
-cd frontend
-venv\Scripts\Activate
-streamlit run app.py
-```
-
----
-
-# Example Questions
-
-Try asking:
-
-- Show total sales by month
-- Top 5 products by revenue
-- Customers with highest spending
-- Revenue trend for last 6 months
-- Order count by status
-
----
-
-# API Endpoint
-
-### Ask Question
-
-```
-POST /ask
-```
-
-Example request:
-
-```json
-{
-  "question": "Show total sales by month"
-}
-```
-
-Example response:
-
-```json
-{
-  "question": "Show total sales by month",
-  "sql": "SELECT ...",
-  "rows": [],
-  "explanation": "This query groups revenue by month."
-}
-```
-
----
-
-# RAG Overview
-
-RAG retrieves context from stored documents before SQL generation.
-
-Examples of stored context:
-
-- table descriptions
-- column definitions
-- business metrics
-- example SQL
-- relationships between tables
-
-This improves accuracy and reduces hallucination.
-
----
-
-# Query Safety
-
-The system restricts SQL to safe operations.
-
-Recommended rules:
-
-- Allow only SELECT
-- Reject DROP
-- Reject DELETE
-- Reject UPDATE
-- Reject ALTER
-
-This prevents database damage.
-
----
-
-# Troubleshooting
-
-## pandas install error
-
-Run:
-
-```bash
-python -m pip install --upgrade pip setuptools wheel
-pip install pandas
-pip install -r requirements.txt
-```
-
----
-
-## Python version issue
-
-Use Python **3.11**
-
-Check versions:
-
-```
-py -0p
-```
-
-Create environment:
-
-```
-py -3.11 -m venv venv
-```
-
----
-
-## Ollama model not found
-
-Run:
-
-```
-ollama list
-ollama pull qwen2.5:1.5b
-```
-
-Or update `.env`
-
-```
-OLLAMA_MODEL=llama3.2
-```
-
----
-
-## Backend 500 error
-
-Common causes:
-
-- Ollama not running
-- Model not installed
-- Database not connected
-- RAG index not built
-
----
-
-# Deployment Overview
-
-Recommended deployment stack:
-
-Frontend → Streamlit Community Cloud  
-Backend → Render  
-Database → Neon Postgres
-
-Note: Running Ollama in free cloud is difficult. For public deployment replace Ollama with hosted LLM API.
-
----
-
-# Deploy Backend on Render
-
-Create a Render Web Service.
-
-Settings:
-
-Root directory
-
-```
-api
-```
-
-Build command
-
-```
-pip install -r requirements.txt
-```
-
-Start command
-
-```
-uvicorn main:app --host 0.0.0.0 --port $PORT
-```
-
-Add environment variables:
-
-```
-DATABASE_URL=your_neon_database_url
-ENV=production
-CHROMA_DIR=/opt/render/project/src/chroma_db
-```
-
----
-
-# Deploy Database on Neon
-
-1. Create Neon account
-2. Create Postgres project
-3. Copy connection string
-4. Set as DATABASE_URL
-5. Run seed script using Neon URL
-
----
-
-# Deploy Frontend on Streamlit Cloud
-
-1. Push project to GitHub
-2. Go to Streamlit Community Cloud
-3. Create new app
-4. Select repo and file
-
-```
-frontend/app.py
-```
-
-
-
+The temporary demo credential is for local flow validation only. Production deployments should configure Supabase Auth and remove or rotate any demo secrets.
+
+## API Highlights
+
+- `POST /ask`
+- `GET /schema`
+- `GET /history`
+- `GET /dashboard/kpis`
+- `GET /dashboard/revenue_trend`
+- `GET /dashboard/top_products`
+- `GET/POST/DELETE /data-sources`
+- `GET/POST/DELETE /metrics`
+- `GET/POST/DELETE /reports`
+- `GET/POST/DELETE /dashboard/cards`
+- `POST /upload`
+- `POST /upload/{session_id}/ask`
+- `GET /admin/metrics`
+- `GET /admin/workspace`
+- `GET /admin/system-health`
+
+## Notes
+
+Production auth requires Supabase JWT configuration. Local development falls back to a default owner user so the app can run before Supabase is provisioned.
