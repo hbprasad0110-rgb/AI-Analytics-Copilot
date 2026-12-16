@@ -1,0 +1,20 @@
+[
+  {
+    "id": "order-count",
+    "question": "How many orders are there? Return a single count.",
+    "reference_sql": "SELECT COUNT(*) AS total FROM orders LIMIT 200",
+    "expected_rows": [[3]]
+  },
+  {
+    "id": "revenue-by-product",
+    "question": "Show total revenue by product, sorted by product. Revenue is quantity times price.",
+    "reference_sql": "SELECT product, SUM(quantity * price) AS revenue FROM order_items GROUP BY product ORDER BY product LIMIT 200",
+    "expected_rows": [["Keyboard", 20], ["Mouse", 35]]
+  },
+  {
+    "id": "delivered-orders",
+    "question": "How many orders have status delivered? Return a single count.",
+    "reference_sql": "SELECT COUNT(*) AS total FROM orders WHERE status = 'delivered' LIMIT 200",
+    "expected_rows": [[2]]
+  }
+]

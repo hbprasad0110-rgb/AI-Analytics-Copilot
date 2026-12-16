@@ -11,7 +11,7 @@ venv/
 .env
 
 # Streamlit secrets
-.streamlit/secrets.toml
+**/.streamlit/secrets.toml
 
 # OS / IDE
 .vscode/
@@ -19,3 +19,15 @@ venv/
 
 # Logs
 *.log
+.codex-run-logs/
+
+# Generated frontend assets and test caches
+node_modules/
+dist/
+coverage/
+.pytest_cache/
+.ruff_cache/
+.playwright-mcp/
+
+# Local vector database
+backend/rag/chroma_db/
